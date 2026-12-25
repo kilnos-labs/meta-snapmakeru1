@@ -9,7 +9,7 @@ IMAGE_INSTALL = " \
 	busybox busybox-udhcpc busybox-syslog eudev kmod \
 	buildroot-initscripts buildroot-initscripts-chrony buildroot-initscripts-skel \
 	buildroot-initscripts-dbus buildroot-initscripts-networkmanager \
-	os-release netbase kiln-users kiln-system snapmakeru1-system helixscreen \
+	os-release netbase kiln-users kiln-system snapmakeru1-system snapmakeru1-mcu-firmware helixscreen \
 	dropbear sudo iproute2 iproute2-ss iproute2-tc iw wpa-supplicant wpa-supplicant-cli \
 	wpa-supplicant-passphrase wireless-regdb-static \
 	dbus networkmanager networkmanager-nmcli \
@@ -37,8 +37,14 @@ KILN_PYTHON3_STDLIB = "python3-asyncio python3-audio python3-codecs python3-comp
 	python3-xml python3-xmlrpc python3-zoneinfo"
 KILN_PYTHON3_DROP = "pydoc_data"
 
-# The boot partition's image, of the same build
-do_image_complete[depends] += "kiln-boot-snapmakeru1:do_deploy"
+# The boot partition's image, of the same build, in the root too: a Kiln OS
+# update is this one file (u1-update)
+do_rootfs[depends] += "kiln-boot-snapmakeru1:do_deploy"
+ROOTFS_POSTPROCESS_COMMAND += "u1_kernel"
+u1_kernel() {
+	rm -f ${IMAGE_ROOTFS}/boot/Image	# the kernel package's link to nothing
+	install -D -m 0644 ${DEPLOY_DIR_IMAGE}/kiln-boot-snapmakeru1.img ${IMAGE_ROOTFS}/boot/kiln-boot.img
+}
 
 # The shared start scripts' AD5X-only paths, which this image doesn't ship
 # and calls only behind a check (as on the Neptune 4 Max)
