@@ -20,7 +20,7 @@ do_compile() {
 	d=${DEPLOY_DIR_IMAGE}
 	cp -L $d/rk3562-snapmaker-u1.dtb ${B}/u1.dtb
 	# the frame Snapmaker's has: 4 MiB independent blocks, content checksum
-	lz4 -9 -B7 -f -c $d/Image > ${B}/Image.lz4
+	lz4 -9 -B7 -f -c $d/Image-initramfs-${MACHINE}.bin > ${B}/Image.lz4
 	${PYTHON} ${P_}/kiln_bootimg.py resource ${B}/resource.img \
 		rk-kernel.dtb=${B}/u1.dtb logo.bmp=${P_}/logo.bmp logo_kernel.bmp=${P_}/logo.bmp
 	sed -e "s|@FDT@|${B}/u1.dtb|" -e "s|@KERNEL@|${B}/Image.lz4|" \
