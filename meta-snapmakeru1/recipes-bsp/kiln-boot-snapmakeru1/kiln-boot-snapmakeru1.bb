@@ -16,7 +16,8 @@ BOOT_MAX_BYTES = "33554432"
 
 do_configure[noexec] = "1"
 do_compile() {
-	export SOURCE_DATE_EPOCH=${KILN_DATE_EPOCH}
+	# KILN_U1_BOOT_EPOCH (machine conf), not the Kiln commit's date
+	export SOURCE_DATE_EPOCH=${KILN_U1_BOOT_EPOCH}
 	d=${DEPLOY_DIR_IMAGE}
 	cp -L $d/rk3562-snapmaker-u1.dtb ${B}/u1.dtb
 	# the frame Snapmaker's has: 4 MiB independent blocks, content checksum

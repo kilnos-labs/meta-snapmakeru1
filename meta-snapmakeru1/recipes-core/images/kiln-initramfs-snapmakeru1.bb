@@ -23,4 +23,5 @@ u1_picker() {
 	install -D -m 0644 ${P_}/rootfs/usr/lib/kiln/u1-boot.sh ${IMAGE_ROOTFS}/usr/lib/kiln/u1-boot.sh
 	mkdir -p ${IMAGE_ROOTFS}/new ${IMAGE_ROOTFS}/userdata ${IMAGE_ROOTFS}/proc ${IMAGE_ROOTFS}/sys ${IMAGE_ROOTFS}/dev
 }
-REPRODUCIBLE_TIMESTAMP_ROOTFS = "${KILN_DATE_EPOCH}"
+# KILN_U1_BOOT_EPOCH (machine conf): one kernel image while its inputs stay
+REPRODUCIBLE_TIMESTAMP_ROOTFS = "${KILN_U1_BOOT_EPOCH}"
