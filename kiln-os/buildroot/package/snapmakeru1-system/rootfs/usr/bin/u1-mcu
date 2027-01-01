@@ -246,8 +246,9 @@ def flash_once(board, version):
 
 
 def klipper_runs():
-    for p in os.listdir('/proc'):
-        if p.isdigit() and '/klippy.py' in read('/proc', p, 'cmdline'):
+    proc = os.environ.get('KILN_U1_PROC', '/proc')      # the tests' own
+    for p in os.listdir(proc):
+        if p.isdigit() and '/klippy.py' in read(proc, p, 'cmdline'):
             return True
     return False
 

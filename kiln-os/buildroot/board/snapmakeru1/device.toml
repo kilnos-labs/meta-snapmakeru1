@@ -276,10 +276,16 @@ rootfs_format = "squashfs (zstd)"
 rootfs_max = "300MiB"
 update_agent = []
 package = "squashfs"
-update_format = "the system image with its kernel in it (boot/kiln-boot.img), into the one of Kiln OS's two systems that isn't running (u1-update). The first install is a Snapmaker firmware file (.bin). None published (experimental)"
+update_format = "the system image with its kernel in it (boot/kiln-boot.img), into the one of Kiln OS's two systems that isn't running (u1-update). The first install is a Snapmaker firmware file (.bin) the owner makes with the release's install kit (docs/snapmakeru1/install.md)"
 
 [release]
 asset_prefix = "snapmaker-snapmakeru1"
+# The first install's kit (tools/make_snapmakeru1_install.sh; release.sh
+# --printer) and its page
+first_install = "docs/snapmakeru1/install.md"
+install = "zip"
+vendor_files = "no Snapmaker files in the downloads. The owner makes the first install's file from the kit and Snapmaker's own firmware download."
+notes = "The first install needs a computer with Python and Snapmaker's own firmware file 2.2.0.262. Printers with the newer GD32H757 main board are not supported."
 
 [kiln]
 helixscreen = true

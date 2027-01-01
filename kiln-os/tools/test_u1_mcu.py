@@ -125,7 +125,7 @@ class Test(unittest.TestCase):
         self.addCleanup(t.cleanup)
         self.d = t.name
         self.b = Boards(self.d)
-        for n in ('bin', 'usb', 'fw', 'data'):
+        for n in ('bin', 'usb', 'fw', 'data', 'proc'):
             os.mkdir(os.path.join(self.d, n))
         for n in ('lava_io', 'dfu-util'):
             with open(os.path.join(self.d, 'bin', n), 'w') as f:
@@ -168,6 +168,7 @@ class Test(unittest.TestCase):
                                KILN_U1_DATA=self.d + '/data',
                                KILN_U1_MAIN_OFF=self.d + '/run/main-board-off',
                                KILN_U1_DEGRADED=self.d + '/run/data.degraded',
+                               KILN_U1_PROC=self.d + '/proc',
                                KILN_U1_MCU_SPEED='0.05'))
         s = self.b.load()
         if r.returncode >= 0:           # never left off or in the loader
@@ -263,6 +264,16 @@ class Test(unittest.TestCase):
             self.assertEqual((rc, self.flashed()), (1, []), out)
             self.assertIn('stays off', out)
             os.unlink(self.d + '/run/main-board-off')
+
+    def test_klipper_runs(self):
+        self.start(main=OLD)
+        p = os.path.join(self.d, 'proc', '321')
+        os.mkdir(p)
+        with open(os.path.join(p, 'cmdline'), 'w') as f:
+            f.write('python3\0/usr/lib/klipper/klippy/klippy.py\0-l\0')
+        rc, out = self.run_tool('sync')
+        self.assertEqual((rc, self.flashed()), (3, []), out)
+        self.assertIn('Klipper is running', out)
 
     def test_main_board_after_a_cut(self):
         """its flash was cut short: nothing on USB, but it is in PENDING"""

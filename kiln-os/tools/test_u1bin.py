@@ -3,8 +3,11 @@
 """tools/u1bin.py on a made-up Snapmaker U1 firmware file: nothing of
 Snapmaker's, only the format. It packs back byte for byte, build replaces
 the files asked for and nothing else, and u1-update reads what it builds."""
+import ast
+import contextlib
 import hashlib
 import importlib.machinery
+import io
 import json
 import os
 import shutil
@@ -13,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOOL = os.path.join(ROOT, 'tools/u1bin.py')
@@ -32,7 +36,7 @@ def mcu(chip, version=DESC):
             + os.urandom(500))
 
 
-def stock(gd32=True):
+def stock(gd32=True, version='2.2.0.262', desc=DESC):
     files = {'parameter.txt':
              b'FIRMWARE_VER: 1.0\nCMDLINE: mtdparts=made-up\n',
              'uboot.img': os.urandom(5000), 'boot.img': os.urandom(9000),
@@ -59,13 +63,13 @@ def stock(gd32=True):
     rkaf[:4] = b'RKAF'
     fw = {'header': bytes(rkfw).hex(), 'loader': loader,
           'rkaf': {'header': bytes(rkaf).hex(), 'parts': parts, 'files': files}}
-    u = {'magic_ver': 2, 'version': '2.2.0.262', 'build_date': '20261207143731',
+    u = {'magic_ver': 2, 'version': version, 'build_date': '20261207143731',
          'reserved': bytes(8).hex(),
          'files': [('update.img', 0, b''),
-                   ('at32f403a.bin', 1, mcu('at32f403a')),
-                   ('at32f415.bin', 2, mcu('at32f415')),
-                   ('MCU_DESC', 3, (DESC + '\n').encode())],
-         'ext': (1, 4, 'gd32h757.bin', mcu('gd32h757')) if gd32 else None}
+                   ('at32f403a.bin', 1, mcu('at32f403a', desc)),
+                   ('at32f415.bin', 2, mcu('at32f415', desc)),
+                   ('MCU_DESC', 3, (desc + '\n').encode())],
+         'ext': (1, 4, 'gd32h757.bin', mcu('gd32h757', desc)) if gd32 else None}
     return B.build_bin(u, fw)
 
 
@@ -187,6 +191,65 @@ class U1Bin(unittest.TestCase):
                                   ok=False))
         self.assertFalse(os.path.exists(x))
 
+    def test_other_stock_versions(self):
+        """refused in plain words, nothing written; --any-stock goes on"""
+        out = os.path.join(self.d, 'kiln.bin')
+        for kw, why in (
+                ({'version': '2.1.2.100'},
+                 'is firmware 2.1.2.100. Kiln OS is made for 2.2.0.262 only'),
+                ({'desc': '20250101000000-0123456789'},
+                 "its boards' firmware is 20250101000000-0123456789")):
+            self.stock = self.put('other.bin', stock(**kw))
+            _out, log = self.kiln(ok=False)
+            self.assertIn(why, log)
+            self.assertIn('Nothing was written', log)
+            self.assertNotIn('Traceback', log)
+            self.assertFalse(os.path.exists(out))
+            _out, log = self.kiln('--any-stock')
+            self.assertIn('WARNING', log)
+            self.assertIn(why, log)
+            os.unlink(out)
+
+    def test_stock_sha256(self):
+        """compared when one is recorded, said when none is"""
+        with open(self.stock, 'rb') as f:
+            b = f.read()
+        u, sha = B.upfile_parse(b), hashlib.sha256(b).hexdigest()
+
+        def check(recorded, any_stock=False):
+            said = io.StringIO()
+            with mock.patch.dict(B.STOCK['2.2.0.262'], sha256=recorded), \
+                    contextlib.redirect_stdout(said):
+                B.check_stock('S.bin', b, u, any_stock)
+            return said.getvalue()
+        self.assertIn('no SHA-256 is recorded', check(None))
+        said = check(sha)
+        self.assertIn('as recorded', said)
+        self.assertNotIn('no SHA-256', said)
+        with self.assertRaisesRegex(SystemExit, 'Download it again'):
+            check('0' * 64)
+        self.assertIn('WARNING', check('0' * 64, True))
+
+    def test_stock_boards_are_the_ones_kiln_os_leaves_alone(self):
+        with open(os.path.join(ROOT, 'buildroot/package/snapmakeru1-system'
+                                     '/mcu-compatible')) as f:
+            fits = [line.split() for line in f
+                    if line.strip() and line[0] != '#']
+        for version, known in B.STOCK.items():
+            self.assertIn([known['boards'], version], fits)
+            self.assertRegex(known['sha256'] or '0' * 64, '^[0-9a-f]{64}$')
+
+    def test_standard_library_only(self):
+        """no package to install, and nothing Windows or macOS lacks"""
+        with open(TOOL) as f:
+            names = {n.split('.')[0] for node in ast.walk(ast.parse(f.read()))
+                     for n in ([a.name for a in node.names]
+                               if isinstance(node, ast.Import) else
+                               [node.module]
+                               if isinstance(node, ast.ImportFrom) else [])}
+        self.assertEqual(names, {'argparse', 'hashlib', 'json', 'os', 're',
+                                 'struct', 'sys'})
+
     def test_damaged(self):
         with open(self.stock, 'rb') as f:
             b = bytearray(f.read())
@@ -197,6 +260,11 @@ class U1Bin(unittest.TestCase):
         self.assertIn('not a Snapmaker firmware file',
                       self.run_it('info',
                                   self.put('none.bin', os.urandom(4096)),
+                                  ok=False))
+        self.assertEqual('u1bin: none here.bin: No such file or directory\n',
+                         self.run_it('info', 'none here.bin', ok=False))
+        self.assertIn('not a Snapmaker firmware file (0 bytes)',
+                      self.run_it('info', self.put('empty.bin', b''),
                                   ok=False))
 
 

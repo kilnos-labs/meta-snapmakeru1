@@ -31,6 +31,14 @@ Nothing in them is signed: the printer checks the sums and MD5s only.
                                    MiniLoaderAll.bin, at32f403a.bin,
                                    at32f415.bin, gd32h757.bin, MCU_DESC
   check   FILE.bin                 unpack and pack in memory, compare
+  kit     --stock STOCK.bin [-o OUT.bin]
+                                   in a release's install kit: check the
+                                   kit's files and build from them, with the
+                                   newer main board's firmware left out
+                                   (docs/snapmakeru1/install.md)
+
+build and kit take only the Snapmaker versions in STOCK, unless
+--any-stock says otherwise. Python 3.8 or newer, nothing else.
 
 build starts from a stock .bin because the loader, U-Boot and the MCU
 firmware are Snapmaker's: they come from the file the user downloaded, and
@@ -87,6 +95,8 @@ def upfile_parse(b):
     """{'magic_ver', 'version', 'build_date', 'reserved', 'files': [(name,
     type, data)], 'ext': (ver, type, name, data) or None}"""
     hs, es = struct.calcsize(UP_HEADER), struct.calcsize(UP_ENTRY)
+    if len(b) < hs + len(UP_NAMES) * es:
+        sys.exit("u1bin: not a Snapmaker firmware file (%d bytes)" % len(b))
     raw = b[:hs].translate(_DECODE)
     magic, magic_ver, _cs, version, date, files, ext_off, ext_size, reserved = \
         struct.unpack(UP_HEADER, raw)
@@ -284,8 +294,11 @@ def rkaf_build(r):
 ###########################################################################
 
 def parse(path):
-    with open(path, 'rb') as f:
-        b = f.read()
+    try:
+        with open(path, 'rb') as f:
+            b = f.read()
+    except OSError as e:
+        sys.exit("u1bin: %s: %s" % (path, e.strerror))
     u = upfile_parse(b)
     fw = rkfw_parse(u['files'][0][2])
     return b, u, fw
@@ -415,8 +428,51 @@ def check_mcus(u):
                  "the update half way" % (want, ", ".join(bad)))
 
 
+# Snapmaker's firmware files Kiln OS was installed from: the version in the
+# file, its boards' firmware (MCU_DESC; the same line as in
+# buildroot/package/snapmakeru1-system/mcu-compatible, so Kiln OS leaves the
+# boards as they are), and the SHA-256 of the whole .bin, None while nobody
+# has recorded it from Snapmaker's download.
+STOCK = {
+    '2.2.0.262': {'boards': '20261207143731-107748fea9', 'sha256': None},
+}
+
+
+def check_stock(path, b, u, any_stock):
+    files = {n: d for n, _t, d in u['files']}
+    boards = files.get('MCU_DESC', b'').split(b'\n')[0].decode(
+        'ascii', 'replace').strip()
+    sha256 = hashlib.sha256(b).hexdigest()
+    known = STOCK.get(u['version'])
+    if not known:
+        bad = ("%s is firmware %s. Kiln OS is made for %s only: download "
+               "that version from Snapmaker"
+               % (path, u['version'], " or ".join(STOCK)))
+    elif boards != known['boards']:
+        bad = ("%s says it is %s, but its boards' firmware is %s, not %s: "
+               "not Snapmaker's own file"
+               % (path, u['version'], boards or "missing", known['boards']))
+    elif known['sha256'] and sha256 != known['sha256']:
+        bad = ("%s is not Snapmaker's %s file: SHA-256 %s, not %s. Download "
+               "it again" % (path, u['version'], sha256, known['sha256']))
+    else:
+        print("stock file: %s, %s\n  SHA-256 %s" % (
+            u['version'], "as recorded" if known['sha256']
+            else "version and boards' firmware as expected", sha256))
+        if not known['sha256']:
+            print("  (no SHA-256 is recorded for this version to compare "
+                  "with)")
+        return
+    if not any_stock:
+        sys.exit("u1bin: %s.\nNothing was written. (--any-stock builds "
+                 "anyway, at your own risk: docs/snapmakeru1/install.md)"
+                 % bad)
+    print("WARNING, going on because of --any-stock: %s" % bad)
+
+
 def build(a):
-    _b, u, fw = parse(a.stock)
+    b, u, fw = parse(a.stock)
+    check_stock(a.stock, b, u, a.any_stock)
     stock_version = u['version']
     r = fw['rkaf']
     for s in a.set or []:
@@ -458,6 +514,36 @@ def build(a):
     _write(a.out, build_bin(u, fw))
 
 
+KIT_FILES = ('VERSION', 'kiln-boot.img', 'rootfs.squashfs')
+
+
+def kit(a):
+    """the .bin from the install kit this program is in
+    (tools/make_snapmakeru1_install.sh)"""
+    here = os.path.dirname(os.path.abspath(__file__))
+    try:
+        with open(os.path.join(here, 'SHA256SUMS'), encoding='ascii') as f:
+            sums = dict(reversed(line.split()) for line in f)
+        for name in KIT_FILES:
+            with open(os.path.join(here, name), 'rb') as f:
+                data = f.read()
+            if hashlib.sha256(data).hexdigest() != sums.get(name):
+                sys.exit("u1bin: %s is damaged: unpack the install kit again, "
+                         "or download it again" % name)
+            if name == 'VERSION':
+                version = data.decode('ascii').strip()
+    except FileNotFoundError as e:
+        sys.exit("u1bin: no %s: unpack the whole install kit and use the "
+                 "u1bin.py in it" % e.filename)
+    print("Kiln OS %s. This takes a few minutes." % version, flush=True)
+    a.version = version.lstrip('v') + '-u1'
+    a.out = a.out or os.path.join(here, 'kiln-os-u1.bin')
+    a.set = ['boot.img=' + os.path.join(here, 'kiln-boot.img'),
+             'rootfs.img=' + os.path.join(here, 'rootfs.squashfs')]
+    a.date, a.no_gd32, a.skip_mcu_check = None, True, False
+    build(a)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     sub = ap.add_subparsers(dest='cmd', required=True)
@@ -485,9 +571,17 @@ def main():
                         "support that main board (Kiln OS), whose printers "
                         "then refuse the file")
     p.add_argument('--set', action='append', metavar='NAME=FILE')
+    k = sub.add_parser('kit')
+    k.add_argument('--stock', required=True, help="Snapmaker's U1 .bin")
+    k.add_argument('-o', '--out',
+                   help="default: kiln-os-u1.bin beside this program")
+    for q in p, k:
+        q.add_argument('--any-stock', action='store_true',
+                       help="take a Snapmaker version Kiln OS was not tried "
+                            "with (docs/snapmakeru1/install.md: the risk)")
     a = ap.parse_args()
     {'info': info, 'unpack': unpack, 'pack': pack, 'check': check,
-     'build': build}[a.cmd](a)
+     'build': build, 'kit': kit}[a.cmd](a)
 
 
 if __name__ == '__main__':
