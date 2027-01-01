@@ -6,6 +6,7 @@
 - `kiln-os/` holds only the paths kiln-os lists for this repository, in `[repos.meta-snapmakeru1]` of its `tools/printer-repos.toml`. A file at another path is refused. A new path needs a pull request in kiln-os first. Nothing else goes into that folder, no README either.
 - No files from the printer's maker: no programs, libraries, kernel modules or firmware images. Firmware is built from source. Klipper firmware that Kiln built goes under `kiln-os/klipper/mcu-firmware/` with its `SHA256SUMS`.
 - No passwords, tokens or keys, and no addresses of your own network: write `<printer-ip>` or `192.0.2.10` in examples.
+- A change to the boot image or the boot picker (the paths in that file) needs a new date in `kiln-os/buildroot/board/snapmakeru1/boot-date`, in the same pull request: in a kiln-os checkout, `tools/boot_dates.py new buildroot/board/snapmakeru1/boot-date --tree /path/to/meta-snapmakeru1/kiln-os`. Printers see no update without it. kiln-os' tests fail while the files and the date don't fit.
 - The layer rules are in kiln-yocto, `docs/printer-interface.md`: a printer layer uses only its own machine name and never changes a recipe other printers share.
 - Patches in a layer carry an `Upstream-Status` line.
 - Shared code is not changed here. Open that pull request in [kiln-os](https://github.com/kilnos-labs/kiln-os/blob/main/CONTRIBUTING.md) or [kiln-yocto](https://github.com/kilnos-labs/kiln-yocto).

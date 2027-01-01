@@ -1,0 +1,9 @@
+# The date in the Snapmaker U1's boot image and its boot picker. An update
+# writes the boot partition when the image differs. After a change of the
+# files below:
+# tools/boot_dates.py new buildroot/board/snapmakeru1/boot-date
+date 1798656917
+content d24a5e9de0104cffb3021150bfc64ebdcfbd4c34a7bbed1ea7ca060733415878
+path buildroot/package/snapmakeru1-system/initramfs
+path buildroot/package/snapmakeru1-system/rootfs/usr/lib/kiln/u1-boot.sh
+path buildroot/board/snapmakeru1/boot-image
