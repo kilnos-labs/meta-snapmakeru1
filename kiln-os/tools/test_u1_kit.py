@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 import zipfile
 
@@ -156,7 +157,12 @@ class Kit(unittest.TestCase):
             self.skipTest('no tools/export_public.sh (the public copy)')
         with open(script, encoding='utf-8') as f:
             allow = set(re.findall(r'^\t([\w./-]+)(?=\s|$)', f.read(), re.M))
-        need = ['docs/snapmakeru1/', 'tools/u1bin.py', 'tools/test_u1bin.py',
+        # the files of a pinned repository are public there (kiln-os,
+        # docs/devices.md, "Printer repositories")
+        with open(os.path.join(ROOT, 'tools/printer-repos.toml'), 'rb') as f:
+            pin = tomllib.load(f)['repos']['meta-snapmakeru1'].get('commit')
+        need = ['docs/snapmakeru1/'] if pin else [
+                'docs/snapmakeru1/', 'tools/u1bin.py', 'tools/test_u1bin.py',
                 'tools/make_snapmakeru1_install.sh', 'tools/test_u1_kit.py']
         self.assertEqual([n for n in need if n not in allow], [],
                          'add to ALLOW in tools/export_public.sh')
