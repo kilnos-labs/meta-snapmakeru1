@@ -16,7 +16,7 @@ IMAGE_INSTALL = " \
 	e2fsprogs e2fsprogs-e2fsck e2fsprogs-resize2fs e2fsprogs-mke2fs e2fsprogs-tune2fs \
 	dosfstools util-linux-blkid util-linux-lsblk util-linux-findmnt util-linux-flock \
 	util-linux-taskset util-linux-chrt util-linux-setsid squashfs-tools \
-	ca-certificates tzdata chrony chronyc git curl nginx ustreamer dfu-util \
+	ca-certificates tzdata chrony chronyc git curl nginx ustreamer v4l2-mpp dfu-util \
 	libgpiod libgpiod-tools \
 	${KILN_PYTHON3_STDLIB} python3-numpy python3-can python3-pillow \
 	python3-aiodns python3-brotli klipper moonraker \

@@ -2,3 +2,8 @@
 # bus 2 and their reset and RF pins on gpiochip1 (fm175xx_reader.py)
 SUBSYSTEM=="spidev", KERNEL=="spidev2.*", GROUP="klipper", MODE="0660"
 SUBSYSTEM=="gpio", KERNEL=="gpiochip1", GROUP="klipper", MODE="0660"
+
+# The camera's video encoder and its buffers (Rockchip MPP, dma-buf heaps) for
+# group video, which runs the built-in camera's stream (S64ad5x-camera)
+KERNEL=="mpp_service", GROUP="video", MODE="0660"
+SUBSYSTEM=="dma_heap", KERNEL=="system|system-uncached", GROUP="video", MODE="0660"

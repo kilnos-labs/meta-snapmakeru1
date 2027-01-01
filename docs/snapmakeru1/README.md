@@ -47,6 +47,18 @@ versions listed in `buildroot/board/snapmakeru1/vendor-files.txt`. Without
 them the picture is dark and the colors are wrong; `/var/log/messages` says so
 (`u1-camera`).
 
+The SoC's video encoder makes the stream: H.264 over WebRTC in Fluidd and
+Mainsail, 1920x1080 at 25 fps, at about 1% of the CPU. `RESOLUTION` and
+`FPS` in `camera.conf` change it. HelixScreen and other programs that read
+the webcam's address as MJPEG get MJPEG from the same address;
+`/webcam/snapshot` and `/webcam/stream` work as on the other printers. The
+programs (`capture-v4l2-raw-mpp`, `stream-webrtc`, `stream-http.py`, from
+v4l2-mpp) run as `www-data`, and start again when they end. No server outside
+your network is asked. With `ENCODER=cpu` in `camera.conf`, ustreamer makes
+the stream as on the other printers: JPEG only, 1280x720 at 15 fps unless
+`camera.conf` says otherwise, with more CPU. A USB camera always goes through
+ustreamer.
+
 Timelapses are the timelapse plugin's. G-code made for Snapmaker's firmware
 has `TIMELAPSE_START` and `TIMELAPSE_STOP`: they do nothing here.
 
