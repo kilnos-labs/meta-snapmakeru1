@@ -1,0 +1,122 @@
+From: DIEHARDave <diehard.dave@gmail.com>
+Subject: [PATCH] stream-http: 503 when the camera gives no picture
+
+/snapshot.jpg, /stream.mjpg and /stream.h264 answered 200 before they
+asked the capture program for a picture, so a dead camera looked like a
+working one (Kiln OS enables the webcam when its snapshot answers). The
+headers now wait for the first bytes, 5 s at most.
+
+Upstream-Status: Pending
+---
+diff --git a/apps/stream-http/stream-http.py b/apps/stream-http/stream-http.py
+index 87b2d84..10a5bd2 100755
+--- a/apps/stream-http/stream-http.py
++++ b/apps/stream-http/stream-http.py
+@@ -9,6 +9,7 @@ import time
+ import json
+ import os
+ import fcntl
++import itertools
+ import struct
+ from urllib.parse import urlparse, parse_qs
+ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+@@ -26,11 +27,13 @@ def log(msg):
+ 
+ SIOCOUTQ = 0x5411
+ MJPEG_SEND_TIMEOUT_MS = 10000
++SOCKET_TIMEOUT_S = 5
+ 
+ def read_socket(sock_path, chunk_size=65536):
+     sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+-    sock.connect(sock_path)
++    sock.settimeout(SOCKET_TIMEOUT_S)
+     try:
++        sock.connect(sock_path)
+         while True:
+             chunk = sock.recv(chunk_size)
+             if not chunk:
+@@ -59,6 +62,16 @@ def read_jpeg_frames(sock_path, chunk_size=65536):
+             yield buf[start:end + 2]
+             buf = buf[end + 2:]
+ 
++def wait_for_first(chunks):
++    # The same chunks once the first one is there, None when none comes: the
++    # answer can then still be an error
++    try:
++        first = next(chunks, None)
++    except OSError as e:
++        log(f"No picture: {e}")
++        return None
++    return None if first is None else itertools.chain([first], chunks)
++
+ def socket_req_and_resp(sock_path, request):
+     sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+     sock.settimeout(5.0)
+@@ -148,13 +161,17 @@ class CameraHandler(SimpleHTTPRequestHandler):
+         if not self.jpeg_sock:
+             self.send_error(503, 'Snapshot not available')
+             return
++        chunks = wait_for_first(read_socket(self.jpeg_sock))
++        if chunks is None:
++            self.send_error(503, 'No picture from the camera')
++            return
+         self.send_response(200)
+         self.send_header('Content-Type', 'image/jpeg')
+         self.send_header('Cache-Control', 'no-cache, no-store, must-revalidate')
+         self.end_headers()
+         try:
+             total = 0
+-            for chunk in read_socket(self.jpeg_sock):
++            for chunk in chunks:
+                 self.wfile.write(chunk)
+                 total += len(chunk)
+             log(f"JPEG sent {total} bytes")
+@@ -167,12 +184,16 @@ class CameraHandler(SimpleHTTPRequestHandler):
+         if not self.mjpeg_sock:
+             self.send_error(503, 'MJPEG stream not available')
+             return
++        log(f"Connecting to MJPEG socket: {self.mjpeg_sock}, fps={fps}")
++        frames = wait_for_first(read_jpeg_frames(self.mjpeg_sock))
++        if frames is None:
++            self.send_error(503, 'No picture from the camera')
++            return
+         self.connection.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 128 * 1024)
+         self.send_response(200)
+         self.send_header('Content-Type', 'multipart/x-mixed-replace; boundary=frame')
+         self.send_header('Cache-Control', 'no-cache, no-store, must-revalidate')
+         self.end_headers()
+-        log(f"Connecting to MJPEG socket: {self.mjpeg_sock}, fps={fps}")
+         frame_interval = 1.0 / fps if fps > 0 else 0
+         frame_count = 0
+         frame_dropped = 0
+@@ -180,7 +201,7 @@ class CameraHandler(SimpleHTTPRequestHandler):
+         last_sent = time.monotonic()
+         last_sent_size = 1024 # allow some initial buffer
+         try:
+-            for frame in read_jpeg_frames(self.mjpeg_sock):
++            for frame in frames:
+                 now = time.monotonic()
+                 frame_count += 1
+                 if frame_count % 30 == 0:
+@@ -214,15 +235,19 @@ class CameraHandler(SimpleHTTPRequestHandler):
+         if not self.h264_sock:
+             self.send_error(503, 'H264 stream not available')
+             return
++        log(f"Connecting to H264 socket: {self.h264_sock}")
++        chunks = wait_for_first(read_h264_from_keyframe(self.h264_sock))
++        if chunks is None:
++            self.send_error(503, 'No picture from the camera')
++            return
+         self.send_response(200)
+         self.send_header('Content-Type', 'video/h264')
+         self.send_header('Cache-Control', 'no-cache, no-store, must-revalidate')
+         self.end_headers()
+-        log(f"Connecting to H264 socket: {self.h264_sock}")
+         try:
+             total_bytes = 0
+             last_bytes = 0
+-            for chunk in read_h264_from_keyframe(self.h264_sock):
++            for chunk in chunks:
+                 self.wfile.write(chunk)
+                 self.wfile.flush()
+                 total_bytes += len(chunk)

@@ -1,0 +1,31 @@
+From: DIEHARDave <diehard.dave@gmail.com>
+Subject: [PATCH] stream-http: ustreamer's paths as well, MJPEG on GET /webrtc
+
+Kiln OS links cameras with ustreamer's paths (/stream, /snapshot,
+/?action=stream, /?action=snapshot); answer those too. A GET of /webrtc
+that doesn't ask for HTML gets the MJPEG stream: a client that reads the
+webcam's stream_url as MJPEG (HelixScreen) then plays it, while a browser
+still gets the page and WebRTC itself stays a POST.
+
+Upstream-Status: Inappropriate [Kiln OS's camera paths]
+---
+diff --git a/apps/stream-http/stream-http.py b/apps/stream-http/stream-http.py
+index 983fb69..87b2d84 100755
+--- a/apps/stream-http/stream-http.py
++++ b/apps/stream-http/stream-http.py
+@@ -98,6 +98,15 @@ class CameraHandler(SimpleHTTPRequestHandler):
+     def do_GET(self):
+         log(f"Request: {self.path} from {self.address_string()}")
+         path = urlparse(self.path).path
++        action = parse_qs(urlparse(self.path).query).get('action', [''])[0]
++        if path == '/snapshot' or (path == '/' and action == 'snapshot'):
++            path = '/snapshot.jpg'
++        elif path == '/stream' or (path == '/' and action == 'stream'):
++            path = '/stream.mjpg'
++        elif path == '/webrtc' and 'text/html' not in self.headers.get('Accept', ''):
++            # A client that reads the webcam's stream_url as MJPEG (HelixScreen):
++            # browsers ask for the page, WebRTC itself is a POST
++            path = '/stream.mjpg'
+ 
+         if path == '/snapshot.jpg':
+             self.handle_snapshot()

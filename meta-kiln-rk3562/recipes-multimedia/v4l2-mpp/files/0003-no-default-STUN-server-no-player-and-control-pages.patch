@@ -1,0 +1,88 @@
+From: DIEHARDave <diehard.dave@gmail.com>
+Subject: [PATCH] no default STUN server, no player and control pages
+
+Without --stun, stream-webrtc asked Google's STUN server for its public
+address whenever somebody watched, and the page named the same server.
+The camera is watched on the printer's own network: no server unless one
+is given.
+
+player.html loads a script from another site, and control.html needs a
+program Kiln OS doesn't have: neither is installed, so neither is linked
+or served.
+
+Upstream-Status: Inappropriate [Kiln OS's choice]
+---
+diff --git a/apps/stream-http/html/index.html b/apps/stream-http/html/index.html
+index 26ef2cf..29ae712 100644
+--- a/apps/stream-http/html/index.html
++++ b/apps/stream-http/html/index.html
+@@ -10,8 +10,6 @@
+ <p><a href="snapshot.jpg">JPEG Snapshot</a></p>
+ <p><a href="stream.mjpg">MJPEG Stream</a> (<a href="stream.mjpg?fps=1">1fps</a> | <a href="stream.mjpg?fps=5">5fps</a>)</p>
+ <p><a href="stream.h264">H264 Stream (raw)</a></p>
+-<p><a href="player">H264 Player</a></p>
+ <p><a href="webrtc">WebRTC Player</a></p>
+-<p><a href="control">Camera Control</a></p>
+ </body>
+ </html>
+diff --git a/apps/stream-http/html/webrtc.html b/apps/stream-http/html/webrtc.html
+index 1aaef38..107e363 100644
+--- a/apps/stream-http/html/webrtc.html
++++ b/apps/stream-http/html/webrtc.html
+@@ -101,7 +101,6 @@ body {
+       const requestBody = {
+         type: 'request',
+         res: params.res,
+-        iceServers: [{ urls: ['stun:stun.l.google.com:19302'] }],
+         keepAlive: true
+       };
+ 
+diff --git a/apps/stream-http/stream-http.py b/apps/stream-http/stream-http.py
+index 10a5bd2..6ac2808 100755
+--- a/apps/stream-http/stream-http.py
++++ b/apps/stream-http/stream-http.py
+@@ -16,9 +16,7 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+ 
+ ALLOWED_PATHS = {
+     '/': 'index.html',
+-    '/player': 'player.html',
+-    '/webrtc': 'webrtc.html',
+-    '/control': 'control.html'
++    '/webrtc': 'webrtc.html'
+ }
+ 
+ def log(msg):
+@@ -132,9 +130,7 @@ class CameraHandler(SimpleHTTPRequestHandler):
+         elif path == '/control' and not self.control_sock:
+             self.send_error(503, 'Control not available')
+         elif path == '/webrtc' and not self.webrtc_sock:
+-            self.send_response(302)
+-            self.send_header('Location', 'player')
+-            self.end_headers()
++            self.send_error(503, 'WebRTC not available')
+         elif path not in ALLOWED_PATHS:
+             self.send_error(404, "File not found")
+         else:
+@@ -315,7 +311,6 @@ def main():
+     log(f"  /snapshot.jpg  - JPEG snapshot")
+     log(f"  /stream.mjpg   - MJPEG stream")
+     log(f"  /stream.h264   - H264 stream")
+-    log(f"  /player        - H264 player")
+     if args.webrtc_sock:
+         log(f"  /webrtc        - WebRTC player")
+         log(f"  POST /webrtc   - WebRTC offer")
+diff --git a/apps/stream-webrtc/main.cpp b/apps/stream-webrtc/main.cpp
+index 87f551d..9935514 100644
+--- a/apps/stream-webrtc/main.cpp
++++ b/apps/stream-webrtc/main.cpp
+@@ -476,10 +476,6 @@ int main(int argc, char* argv[]) {
+         return 1;
+     }
+ 
+-    if (g_ice_servers.empty()) {
+-        g_ice_servers.push_back("stun:stun.l.google.com:19302");
+-    }
+-
+     signal(SIGINT, signal_handler);
+     signal(SIGTERM, signal_handler);
+     signal(SIGPIPE, SIG_IGN);
