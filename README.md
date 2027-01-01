@@ -9,12 +9,13 @@
 - `meta-snapmakeru1/`: the printer's Yocto layer: machine, images, kernel, boot files and its boards' firmware.
 - `meta-kiln-rk3562/`: its processor, the Rockchip RK3562.
 - `kiln-os/`: the printer's own Kiln OS files (Klipper settings, board files, patches), at the paths they have in kiln-os: `kiln-os/klipper/snapmakeru1/` is `klipper/snapmakeru1/` there. For example `kiln-os/buildroot/board/snapmakeru1/`, `kiln-os/buildroot/patches/snapmakeru1/`, `kiln-os/buildroot/platform/rk3562/`, `kiln-os/buildroot/package/snapmakeru1-system/`.
+- `docs/snapmakeru1/`: the printer's pages for users and developers. Release pages and install kits link to them here. kiln-os keeps a short page with a link at each old place.
+- `CHANGELOG.md`: what people using the printer will notice. Its new lines go into the release notes.
 - `kas/`: the kas file from the time the layer was a folder of kiln-yocto. The one a build uses is `kas/snapmakeru1.yml` in [kiln-yocto](https://github.com/kilnos-labs/kiln-yocto).
 
 Not here:
 
 - Kiln OS itself (Klipper and Moonraker parts, the screen, plugins, tools every printer uses): [kiln-os](https://github.com/kilnos-labs/kiln-os).
-- The printer's pages for users: `docs/snapmakeru1/` in kiln-os. Release pages and install kits link to them there.
 - The build's shared part (`meta-kiln`, the kas files, the release tools): [kiln-yocto](https://github.com/kilnos-labs/kiln-yocto).
 
 ## Changing something

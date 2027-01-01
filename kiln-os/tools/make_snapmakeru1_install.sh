@@ -66,6 +66,9 @@ inside boot/kiln-boot.img > "$K/kiln-boot.img" && [ -s "$K/kiln-boot.img" ] ||
 install -m 644 "$SYSTEM" "$K/rootfs.squashfs"
 install -m 755 "$REPO/tools/u1bin.py" "$K/u1bin.py"
 echo "$VERSION" > "$K/VERSION"
+# The guide's address: this repository at the release's commit
+GUIDE=$(python3 "$REPO/tools/printer_repos.py" page docs/snapmakeru1/install.md 2> /dev/null) ||
+	GUIDE=https://github.com/kilnos-labs/meta-snapmakeru1/blob/main/docs/snapmakeru1/install.md
 cat > "$K/README.txt" <<TXT
 Kiln OS $VERSION: install kit for the Snapmaker U1 (EXPERIMENTAL)
 
@@ -75,7 +78,7 @@ make here. Leave it at that, there is no way around it.
 
 The guide, every step in order, with what was and wasn't tested, and the
 way back to Snapmaker's firmware. Read it first:
-  https://github.com/kilnos-labs/kiln-os/blob/$VERSION/docs/snapmakeru1/install.md
+  $GUIDE
 
 There is no ready firmware file to download: a part of it is Snapmaker's.
 You make it on a computer from Snapmaker's own firmware file, version

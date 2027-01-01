@@ -3,7 +3,11 @@
 ## Rules
 
 - Every change comes by pull request against `main`, one topic each. Say what changes on the printer and what you tried: on a real printer, or which commands you ran.
-- `kiln-os/` holds only the paths kiln-os lists for this repository, in `[repos.meta-snapmakeru1]` of its `tools/printer-repos.toml`. A file at another path is refused. A new path needs a pull request in kiln-os first. Nothing else goes into that folder, no README either.
+- `kiln-os/` holds only the paths kiln-os lists for this repository, in `[repos.meta-snapmakeru1]` of its `tools/printer-repos.toml`. The list covers the printer's folders and files named for it, so a new file there needs nothing else. A file at another path is refused, and a new path needs a pull request in kiln-os first. No README goes into that folder.
+- A new test is a file `kiln-os/tools/test_u1_*` with a line in `kiln-os/tools/tests.d/meta-snapmakeru1.list` of this repository (`FILE PRINTER`, the format of kiln-os's `tools/tests.list`). Don't add it to kiln-os's list.
+- Pages for people go in `docs/`, not in `kiln-os/`. Link to a page of kiln-os with its full address.
+- `docs/snapmakeru1/device.md` is made from `device.toml`. After a change there, in a kiln-os checkout: `buildroot/board/common/kiln_device.py page /path/to/device.toml > /path/to/meta-snapmakeru1/docs/snapmakeru1/device.md`.
+- A change that people using the printer will notice has a line in `CHANGELOG.md`, in the same pull request and in plain words. It needs no line in kiln-os.
 - No files from the printer's maker: no programs, libraries, kernel modules or firmware images. Firmware is built from source. Klipper firmware that Kiln built goes under `kiln-os/klipper/mcu-firmware/` with its `SHA256SUMS`.
 - No passwords, tokens or keys, and no addresses of your own network: write `<printer-ip>` or `192.0.2.10` in examples.
 - A change to the boot image or the boot picker (the paths in that file) needs a new date in `kiln-os/buildroot/board/snapmakeru1/boot-date`, in the same pull request: in a kiln-os checkout, `tools/boot_dates.py new buildroot/board/snapmakeru1/boot-date --tree /path/to/meta-snapmakeru1/kiln-os`. Printers see no update without it. kiln-os' tests fail while the files and the date don't fit.
