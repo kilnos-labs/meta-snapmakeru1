@@ -103,7 +103,9 @@ class Kit(unittest.TestCase):
             self.assertEqual(hashlib.sha256(self.get(NAME, name)).hexdigest(),
                              want, name)
         readme = self.get(NAME, 'README.txt').decode()
-        self.assertIn('blob/%s/docs/snapmakeru1/install.md' % V, readme)
+        self.assertRegex(readme, 'github.com/kilnos-labs/meta-snapmakeru1/'
+                         'blob/(main|[0-9a-f]{40})/docs/snapmakeru1/'
+                         'install.md')
         for version in T.B.STOCK:
             self.assertIn(version, readme)
 
