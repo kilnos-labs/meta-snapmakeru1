@@ -1,0 +1,23 @@
+# Pull request check: kiln-yocto's check/printer-repo.sh, parse level only.
+# It reads the files; it builds nothing and has no secrets
+# (CONTRIBUTING.md, "The check").
+# The two commits below are one kiln-yocto commit, the one this repository is
+# checked against. Move both together.
+name: check
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    uses: kilnos-labs/kiln-yocto/.github/workflows/printer-repo.yml@0000000000000000000000000000000000000000
+    with:
+      kiln-yocto: 0000000000000000000000000000000000000000
+      machines: snapmakeru1
