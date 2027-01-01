@@ -68,9 +68,11 @@ the printer. That is why Kiln OS never writes both slots.
 
 The printer's own Local Update installs a firmware file in Snapmaker's format
 (`.bin`) into the slot that isn't running. Its loader, U-Boot and the boards'
-firmware must be Snapmaker's, so Kiln OS publishes no such file:
+firmware must be Snapmaker's, so Kiln OS publishes no such file.
 `tools/u1bin.py` makes one from the `.bin` downloaded from Snapmaker, with
-Kiln OS's boot image and system in place of Snapmaker's:
+Kiln OS's boot image and system in place of Snapmaker's. For owners it is in
+the release's install kit (`tools/make_snapmakeru1_install.sh`), with one short
+command: [install.md](install.md). From a build of your own:
 
     python3 tools/u1bin.py build --stock U1_2.2.0.262_..._upgrade.bin \
         -o kiln-os-u1.bin --version 1.3.1-u1 --no-gd32 \
@@ -78,7 +80,13 @@ Kiln OS's boot image and system in place of Snapmaker's:
         --set rootfs.img=kiln-image-snapmakeru1-snapmakeru1.rootfs.squashfs-zst
 
 Both files come from the build's deploy folder. Everything else in the file
-stays Snapmaker's. `build` refuses board firmware that doesn't match the
+stays Snapmaker's. The stock file must be a version in `STOCK` in `u1bin.py`,
+2.2.0.262 today: Kiln OS leaves only that one's board firmware as it is
+(`mcu-compatible`, below), and with another it would flash the boards at its
+first start, which was never tried on a printer. `--any-stock` takes any
+version, at your own risk. `STOCK` has a place for the SHA-256 of Snapmaker's
+file; none is recorded yet, so `build` only shows it. `build` refuses board
+firmware that doesn't match the
 file's `MCU_DESC` (the printer would stop the update half way) and a file
 larger than its partition. `--no-gd32` leaves out the newer main board's
 firmware, so a printer with that board refuses the file before it writes
@@ -97,8 +105,8 @@ Off by default, as on every experimental printer. As root:
 
 Then Fluidd, Mainsail and the screen's Firmware Update page offer a Kiln OS
 entry when a release has `kiln-os-<version>-snapmaker-snapmakeru1-update.squashfs`:
-the system image, with its kernel in it as `boot/kiln-boot.img`. None is
-published yet.
+the system image, with its kernel in it as `boot/kiln-boot.img`. Releases
+have one from v1.3.1 on, when their notes say so.
 
 The root agent hands the file to `u1-update`. It checks the SHA-256, the
 printer's id and the kernel's hashes, writes the image over the system that

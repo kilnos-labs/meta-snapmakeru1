@@ -5,8 +5,11 @@ Device id `snapmakeru1`, platform `rk3562` (aarch64, Cortex-A53), status
 eMMC, boot slots and five boards emulated, Snapmaker's own updater and
 Klipper in it), and on one real U1 since 2026-12-27 (main board with the
 STM32, firmware 2.x in the other slot): see
-[Tested on a printer](#tested-on-a-printer). No files are published.
+[Tested on a printer](#tested-on-a-printer). From v1.3.1 on, a release has
+an install kit and an update file for it when its notes say so.
 
+- [install.md](install.md): installing it from Snapmaker's firmware, step by
+  step, and going back
 - [device.md](device.md): the device profile (generated from
   `buildroot/board/snapmakeru1/device.toml`)
 - [hardware.md](hardware.md): the board, its MCUs and pins, and where each
@@ -28,7 +31,7 @@ STM32, firmware 2.x in the other slot): see
 Nothing of Snapmaker's closed software is in the image. The first install is
 a firmware file in Snapmaker's format, for the printer's own Local Update;
 the parts of it that are Snapmaker's come from the file the owner downloaded
-from Snapmaker (`tools/u1bin.py`, [updates.md](updates.md#the-first-install)).
+from Snapmaker (`tools/u1bin.py` in the install kit, [install.md](install.md)).
 
 ## The camera
 

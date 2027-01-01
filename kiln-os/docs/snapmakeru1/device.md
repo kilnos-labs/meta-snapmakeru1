@@ -2,7 +2,7 @@
 
 Generated from `buildroot/board/snapmakeru1/device.toml` by `buildroot/board/common/kiln_device.py page`; edit that file, not this one.
 
-**Experimental.** Kiln OS is in bring-up on this printer: no install files are published for it; each release carries its update file, installed only where the printer's owner turned updates on, and nothing here is for a printer you rely on (`docs/devices.md`, "Status").
+**Experimental.** Kiln OS is in bring-up on this printer: each release carries its install files (`docs/snapmakeru1/install.md`) and its update file, installed only where the printer's owner turned updates on, and nothing here is for a printer you rely on (`docs/devices.md`, "Status").
 
 | | |
 |---|---|
