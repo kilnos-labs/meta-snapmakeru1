@@ -1,0 +1,31 @@
+name: Bug report
+description: Something doesn't work as it should on the Snapmaker U1
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Kiln OS version
+      description: "Open `http://<printer-ip>/machine/kiln_os/info` and look for `os_version`."
+      placeholder: v1.3.1
+    validations:
+      required: true
+  - type: textarea
+    id: before
+    attributes:
+      label: What did you do just before it happened?
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Report file
+      description: "Attach the file from the **Report a problem** plugin (`REPORT_PROBLEM`, then Download): drag the zip into this box. It has the versions, logs and settings, with your private data masked. Nothing is sent until you attach it."
+    validations:
+      required: false
